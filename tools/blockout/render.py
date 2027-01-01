@@ -23,6 +23,8 @@ def cams():
     for q in land.CFG['sites']:
         x, n, z, a = land.site_frame(q); w, d = q['size']; r = math.radians(a+14); D = max(w,d); c = (x-math.sin(math.radians(a))*d*(.0 if q['wet'] else .45), n+math.cos(math.radians(a))*d*(.0 if q['wet'] else .45), z+2)
         C[f"Site{q['id']}_{q['key']}"] = ((c[0]+math.sin(r)*D*1.25+8, c[1]-math.cos(r)*D*1.25, c[2]+D*.72), c, 34, 0)
+    for i, b in enumerate(land.CFG['bridges']):            # 桥：Bridge1…9，沿河道斜看
+        (x, y), a = b[1], math.radians(b[2]+62); C[f'Bridge{i+1}'] = ((x+math.sin(a)*19, -y-math.cos(a)*19, 6.5), (x,-y,.3), 30, 0)
     return C
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('--blend', required=True); p.add_argument('--out', default='renders'); p.add_argument('--cams', default='Cam'); p.add_argument('--res', default='1920x1080'); p.add_argument('--samples', type=int, default=128); p.add_argument('--gpu', default=''); p.add_argument('--denoise', action='store_true'); p.add_argument('--exposure', type=float, default=0.); a = p.parse_args()

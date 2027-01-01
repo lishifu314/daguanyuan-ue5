@@ -117,8 +117,9 @@ def build_bridges(B):
     for name, (cx, cy), ang, kind, L, w, _ in CFG['bridges']:
         with B.push(cx, -cy, 0, -ang):
             g = .05
-            if kind == 'waist': A.arch_bridge(B, L, w, [], 1.15, 'Wood', LV, g, .85, 0, th=.22, waist=1.55); [B.cbox(0, s*L*.46, -2.4, 2.4, .9, 2.35, 'Stone') for s in (-1,1)]; [B.cyl(u, s*2.2, -2.5, .7, .12, 'Wood', 8) for s in (-1,1) for u in (-.6,.6)]
+            if kind == 'waist': A.arch_bridge(B, L, w, [], 1.85, 'Wood', LV, g, .85, 0, th=.22, waist=1.55); [B.cbox(0, s*L*.46, -2.4, 2.4, .9, 2.35, 'Stone') for s in (-1,1)]; [B.cyl(u, s*2.9, -2.5, .9, .12, 'Wood', 8) for s in (-1,1) for u in (-.6,.6)]
             elif kind == 'arch': A.arch_bridge(B, L, w, [(0, 5.6, 1.8)], 1.25, 'Stone', LV, g, .7)
+            elif kind == 'high': A.arch_bridge(B, L, w, [(0, 6.4, 2.6)], 1.95, 'Stone', LV, g, .8)
             elif kind == 'plain': A.arch_bridge(B, L, w, [(-3,3.4,1.05),(3,3.4,1.05)] if L < 14 else [(0,6.2,1.45)], .75, 'Stone', LV, g, .8)
             elif kind == 'slab':
                 for k in (-1,0,1): B.box(k*w/3-w/6+.02, k*w/3+w/6-.02, -L/2, L/2, LV+.55+.3, LV+.55+.62, 'Stone')

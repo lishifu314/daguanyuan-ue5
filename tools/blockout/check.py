@@ -62,6 +62,22 @@ def main():
     g0 = 220-(-0); v0 = 21.6; cen = lambda v: 2.6*math.sin(2*math.pi*(v-v0)/14) if v0 < v < v0+14 else 0.; w = []; h = []
     for v in np.arange(v0-1, v0+15.1, .35): x = cen(v); y = g0-v; w.append((run((x,y,1.5),(1,0,0),9)+run((x,y,1.5),(-1,0,0),9), v)); h.append((run((x,y,.3),(0,0,1),9)+.3, v))
     rec('翠嶂石洞人行净宽 ≥2.2 m', min(w)[0] >= 2.2, f'最窄 {min(w)[0]:.2f} m（v={min(w)[1]:.1f}）'); rec('翠嶂石洞净高 ≥3.2 m', min(h)[0] >= 3.2, f'最低 {min(h)[0]:.2f} m（v={min(h)[1]:.1f}）')
+    # 画舫航线：按船身截面（吃水 0.45，篷高 2.35，宽 3.2）求可行水面并检查连通
+    g = .5; xs = np.arange(-120,215,g); ns = np.arange(-165,160,g); X, N = np.meshgrid(xs, ns); W = land.water_sdf(X, N) < -.8; H = np.where(W, 99., 0.)
+    for j, i in np.argwhere(W): h = T.ray_cast(Vector((xs[i], ns[j], -1.45)), Vector((0,0,1)), 3.5); H[j,i] = 99. if h[0] is None or own[h[2]] == 'Env_Water' and (h := T.ray_cast(Vector((xs[i], ns[j], -.95)), Vector((0,0,1)), 3.))[0] is None else h[0].z+1
+    def er(A, r):
+        o = A.copy(); k = int(r/g)
+        for a in range(-k,k+1):
+            for b in range(-k,k+1):
+                if (a*a+b*b)*g*g <= r*r: o &= np.roll(np.roll(A, a, 0), b, 1)
+        return o
+    ok = er(H > 1.72, 1.7) & er(H > 2.2, 1.) & er(H > 2.42, .5); cell = lambda p: (int(round((-p[1]-ns[0])/g)), int(round((p[0]-xs[0])/g))); P0 = [(n, cell(p)) for n, p in C['boat_route']]; seen = np.zeros_like(ok); st = []
+    def near(c): q = np.argwhere(ok[c[0]-6:c[0]+7, c[1]-6:c[1]+7]); return None if not len(q) else tuple(q[np.abs(q-6).sum(1).argmin()]+np.array(c)-6)
+    S0 = near(P0[0][1]); st = [S0] if S0 else []
+    while st:
+        j, i = st.pop()
+        if 0 <= j < ok.shape[0] and 0 <= i < ok.shape[1] and ok[j,i] and not seen[j,i]: seen[j,i] = 1; st += [(j+1,i),(j-1,i),(j,i+1),(j,i-1)]
+    miss = [n for n, c in P0 if near(c) is None or not seen[near(c)]]; rec('画舫全程可行：'+' → '.join(n for n, _ in P0), not miss, '全线连通，宽、高、吃水均够' if not miss else '到不了 '+'、'.join(miss))
     # 6 视线硬约束
     eye = (0, 222, 1.65); n_ = hit = 0
     for x in np.linspace(-15.9,15.9,9):
