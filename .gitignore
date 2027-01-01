@@ -1,0 +1,15 @@
+# UE 生成物
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+# 关卡与网格由 ue/import_blockout.py 从 FBX 重建
+Content/DGY/
+# 渲染输出与缓存
+renders/
+*.blend
+*.blend1
+__pycache__/
