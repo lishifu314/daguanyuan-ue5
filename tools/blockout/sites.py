@@ -283,13 +283,13 @@ def s13(B):                                              # z=0 为常水位；�
     boat(B,0,-15.5,0,0); scatter(B,'reed',34,-21,-12,-15,-8,71); scatter(B,'reed',30,-20,-8,13,18,72)
 
 def boat(B, u, v, z, ang):
-    """采莲画舫 11.0×3.2×3.1。"""
+    """采莲画舫 11.0×3.2，篷顶高出水面 2.35（原案 3.1，为过沁芳桥 2.6 m 桥洞降低）。"""
     with B.push(u,v,z,ang):
         P = [(-1.6*(1-abs(t)**3),t*5.5) for t in [i/8 for i in range(-8,9)]]; row = lambda k, zz: [(x*k,y*(k*.1+.9),zz+.35*abs(y/5.5)**3) for x, y in P]+[(-x*k,y*(k*.1+.9),zz+.35*abs(y/5.5)**3) for x, y in reversed(P)]
         a, b = row(.7,-.45), row(1.,.5); n = len(a); B.add(a+b,[(i,n+i,n+(i+1)%n,(i+1)%n) for i in range(n)]+[tuple(range(n)),tuple(reversed(range(n,2*n)))],'Wood')
         for s in (-1,1):
-            for y in (-2.8,-.9,.9,2.8): B.cyl(s*1.25,y,.5,2.45,.06,'Wood',8)
-        with B.push(0,0,0,90): roof_gable(B,2.9,1.3,2.45,.65,.25,'Wood',kind='juan',fill='Wood')
+            for y in (-2.8,-.9,.9,2.8): B.cyl(s*1.25,y,.5,1.85,.06,'Wood',8)
+        with B.push(0,0,0,90): roof_gable(B,2.9,1.3,1.85,.5,.25,'Wood',kind='juan',fill='Wood')
 
 def s14(B):                                              # z=0 为常水位
     for i in range(6):

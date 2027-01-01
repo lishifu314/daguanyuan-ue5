@@ -57,6 +57,8 @@ def main():
     for nm, y in (('花溆石洞', -108.),):
         hw = [min(run((-72, y+t, z), (1,0,0)), run((-72, y+t, z), (-1,0,0))) for t in np.arange(-7,7.1,.5) for z in (-.5,0.,.8)]; hh = min(run((-72+u, y+t, -.9), (0,0,1)) for t in np.arange(-7,7.1,.5) for u in (-.6,0,.6)); rec('花溆洞净宽 ≥6.0 m', 2*min(hw) >= 5.95, f'实测最窄 {2*min(hw):.2f} m'); rec('花溆洞净高 ≥4.6 m', hh+.1 >= 4.55, f'距常水位 {hh+.1:.2f} m')
     o = run((0,148,-.95), (0,0,1)); rec('沁芳桥中孔净高 2.6 m', abs(o+.05-2.6) < .12, f'{o+.05:.2f} m')
+    from geom import Mesh; import sites
+    bt = Mesh('boat'); sites.boat(bt, 0, 0, 0, 0); gap = min(run((t, 148+x, -.95), (0,0,1))+.05-z for x, _, z in bt.v if z > .6 for t in (-2,-1,0,1,2)); rec('画舫可穿过沁芳桥中孔', gap > .15, f'船高 {max(v[2] for v in bt.v):.2f} m，船篷与拱底最小间隙 {gap:.2f} m')
     g0 = 220-(-0); v0 = 21.6; cen = lambda v: 2.6*math.sin(2*math.pi*(v-v0)/14) if v0 < v < v0+14 else 0.; w = []; h = []
     for v in np.arange(v0-1, v0+15.1, .35): x = cen(v); y = g0-v; w.append((run((x,y,1.5),(1,0,0),9)+run((x,y,1.5),(-1,0,0),9), v)); h.append((run((x,y,.3),(0,0,1),9)+.3, v))
     rec('翠嶂石洞人行净宽 ≥2.2 m', min(w)[0] >= 2.2, f'最窄 {min(w)[0]:.2f} m（v={min(w)[1]:.1f}）'); rec('翠嶂石洞净高 ≥3.2 m', min(h)[0] >= 3.2, f'最低 {min(h)[0]:.2f} m（v={min(h)[1]:.1f}）')
