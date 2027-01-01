@@ -2,7 +2,7 @@
 
 按《红楼梦》大观园五册设计方案搭建的全园白模：550 × 450 m，21 处院落与景点、水系、桥路、围墙、山形和植物占位。几何由 Python 脚本生成，UE 5.9 里一条命令装配成关卡。
 
-![鸟瞰](docs/previews/Cam01.jpg)
+![鸟瞰](docs/previews/ue/UE_Cam01.jpg)
 
 | 总平面 | 省亲别墅 |
 | :---: | :---: |
@@ -10,7 +10,7 @@
 | **出翠嶂石洞见沁芳亭** | **寒塘与凸碧山** |
 | ![沁芳亭](docs/previews/Cam02.jpg) | ![凹晶溪馆](docs/previews/Cam12.jpg) |
 
-预览图由 Blender Cycles 渲染。
+首图由 UE 5.9 渲染，表格里的 4 张由 Blender Cycles 渲染。12 个机位的 UE 渲染图都在 [docs/previews/ue](docs/previews/ue)。
 
 ## 在 UE 里打开
 

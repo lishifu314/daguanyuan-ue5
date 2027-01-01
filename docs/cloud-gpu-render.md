@@ -163,7 +163,7 @@ ffmpeg -framerate 24 -i 'CamWalk_入园.%04d.png' -c:v libx264 -crf 16 -pix_fmt 
 | :--- | :--- |
 | 路线 B，`GPU=cpu` | 已在 Linux 上跑通 |
 | 路线 B，OptiX / CUDA | 未实测，手头没有 NVIDIA 显卡的 Linux 机器 |
-| 路线 A，Windows 命令行 | 已实测（2027-01-01，UE 5.9.0，`LS_Stills` + `MRQ_Preview_1080p`），数据见下表。4K 预设和漫游序列未实测 |
+| 路线 A，Windows 命令行 | 已实测（2027-01-01，UE 5.9.0，`LS_Stills` + `MRQ_Preview_1080p`），数据见下表。漫游序列只用 720p 抽查过，4K 预设未实测 |
 | 路线 A，Linux 与官方容器 | 未实测，按 Epic 文档编写 |
 
 路线 A 在 Windows 上的实测数据：
@@ -175,6 +175,7 @@ ffmpeg -framerate 24 -i 'CamWalk_入园.%04d.png' -c:v libx264 -crf 16 -pix_fmt 
 | 输出 | 12 张 1920×1080 PNG，时间采样 4 |
 | 渲染耗时 | 约 30 秒（含引擎启动，着色器已缓存）；第一次 36 秒 |
 | 显存峰值 | 约 4.1 GB（整机占用，渲染前已占约 1.3 GB） |
+| 漫游序列 | `LS_Walk_RuYuan` 共 1372 帧，1280×720、时间采样 1，约 47 秒，显存峰值约 3.5 GB |
 | 生成关卡 | 首次约 4 分 40 秒（含编译着色器），之后约 25 秒 |
 
 ## 9. 常见问题

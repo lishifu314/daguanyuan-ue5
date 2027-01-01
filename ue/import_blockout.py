@@ -16,14 +16,15 @@ def materials():
     if EAL.does_asset_exist(mp): m = EAL.load_asset(mp)
     else:
         m = make('M_WB', MAT, unreal.Material, unreal.MaterialFactoryNew()); c = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0); c.set_editor_property('parameter_name', 'Color'); r = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 250); r.set_editor_property('parameter_name', 'Roughness'); r.set_editor_property('default_value', .85)
-        MEL.connect_material_property(c, '', unreal.MaterialProperty.MP_BASE_COLOR); MEL.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS); m.set_editor_property('used_with_instanced_static_meshes', True); MEL.recompile_material(m); EAL.save_asset(mp)
+        MEL.connect_material_property(c, '', unreal.MaterialProperty.MP_BASE_COLOR); MEL.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS); k = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 400); k.set_editor_property('parameter_name', 'Specular'); k.set_editor_property('default_value', .5); MEL.connect_material_property(k, '', unreal.MaterialProperty.MP_SPECULAR); m.set_editor_property('used_with_instanced_static_meshes', True); MEL.recompile_material(m); EAL.save_asset(mp)
     if not m.get_editor_property('two_sided'):           # 薄片（窗纸、叶片、帘幕）两面都要看得见
         m.set_editor_property('two_sided', True); MEL.recompile_material(m); EAL.save_asset(mp)
     out = {}
     for n, c in MAN['materials'].items():
         p = f'{MAT}/MI_{n}'
         if EAL.does_asset_exist(p): out[n] = EAL.load_asset(p); continue
-        i = make('MI_'+n, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(i, m); MEL.set_material_instance_vector_parameter_value(i, 'Color', unreal.LinearColor(*c)); MEL.set_material_instance_scalar_parameter_value(i, 'Roughness', .06 if n in ('Water','Mirror') else .85); EAL.save_asset(p); out[n] = i
+        i = make('MI_'+n, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(i, m); c = (.07,.13,.15) if n == 'Water' else c; MEL.set_material_instance_vector_parameter_value(i, 'Color', unreal.LinearColor(*c)); MEL.set_material_instance_scalar_parameter_value(i, 'Specular', .25 if n == 'Water' else .5);   # 水：深底色、反射率约 2%，否则发白
+        MEL.set_material_instance_scalar_parameter_value(i, 'Roughness', .06 if n in ('Water','Mirror') else .85); EAL.save_asset(p); out[n] = i
     return out
 def import_meshes(mats):
     unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0'); tasks = []
@@ -81,8 +82,8 @@ def cuts(s, L):
     for b, i, j in L: c = tr.add_section(); c.set_range(i, j); c.set_camera_binding_id(s.get_binding_id(b))
 def sequences(cams, walk):
     s = new_seq('LS_Stills', 24, len(cams)); cuts(s, [(s.add_possessable(c), i, i+1) for i, c in enumerate(cams)]); EAL.save_loaded_asset(s)
-    # 入园漫游：正门 → 翠嶂石洞 → 沁芳桥 → 北岸望牌坊
-    v0 = 21.6; P = [(0,228,1.75),(0,221,2.3),(0,211,1.9)]+[(2.6*math.sin(2*math.pi*i/14), 220-v0-i, 1.8) for i in range(0,15)]+[(0,180,1.75),(0,160,1.75),(0,154,2.8),(0,148,3.65),(0,142,2.8),(0,136,1.75),(0,112,1.75),(0,84,1.9)]
+    # 入园漫游：正门 → 翠嶂石洞 → 沁芳桥（从亭中石桌西侧绕过） → 北岸望牌坊
+    v0 = 21.6; P = [(0,228,1.75),(0,221,2.3),(0,211,1.9)]+[(2.6*math.sin(2*math.pi*i/14), 220-v0-i, 1.8) for i in range(0,15)]+[(0,180,1.75),(0,160,1.75),(0,158,1.85),(-.3,156,2.36),(-.8,154,3.09),(-1.3,152,3.56),(-1.4,150,3.63),(-1.4,146,3.63),(-1.3,144,3.56),(-.8,142,3.09),(-.3,140,2.36),(0,138,1.85),(0,136,1.75),(0,112,1.75),(0,84,1.9)]
     D = [0.]; [D.append(D[-1]+math.dist(a, b)) for a, b in zip(P, P[1:])]; n = int(D[-1]/2.6*24)
     def at(d):
         d = min(max(d, 0), D[-1]); i = max(k for k in range(len(P)-1) if D[k] <= d); t = (d-D[i])/(D[i+1]-D[i]); return [P[i][j]+(P[i+1][j]-P[i][j])*t for j in range(3)]
