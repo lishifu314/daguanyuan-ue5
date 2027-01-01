@@ -19,7 +19,7 @@
 ```powershell
 git clone https://github.com/lishifu314/daguanyuan-ue5.git
 cd daguanyuan-ue5
-& "D:\UE5\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\DaGuanYuan.uproject" -run=pythonscript "-script=$PWD\ue\import_blockout.py" -unattended -nullrhi
+& "D:\UE5\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\DaGuanYuan.uproject" -run=pythonscript "-script=$PWD\ue\import_blockout.py" -unattended -AllowCommandletRendering
 ```
 
 然后打开 `DaGuanYuan.uproject`，载入 `/Game/DGY/Maps/DGY_Blockout`。再次运行脚本会更新白模；场景里你自己加的物体会保留。
@@ -42,14 +42,15 @@ MCP 没有登录验证，且能在编辑器里执行 Python。只在本机使用
 
 ```bash
 pip install bpy==5.3.1 numpy                       # 需要 Python 3.13
-python config/gen_config.py                        # 坐标、尺寸、水系、道路、机位
+python data/gen_config.py                        # 坐标、尺寸、水系、道路、机位
 python tools/blockout/build.py --export            # 重新导出 FBX
 python tools/blockout/check.py                     # 自检，更新 docs/白模自检报告.md
 ```
 
 | 目录 | 内容 |
 | :--- | :--- |
-| `config/` | 全园数据，唯一来源 |
+| `data/` | 全园数据，唯一来源 |
+| `Config/`、`DaGuanYuan.uproject` | UE 工程配置 |
 | `tools/blockout/` | 白模生成、渲染、自检 |
 | `assets/blockout/` | 导出的 FBX 与装配清单 |
 | `ue/` | UE 导入脚本 |

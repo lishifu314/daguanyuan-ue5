@@ -9,7 +9,7 @@ command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version,m
 if [ "$(id -u)" = 0 ]; then echo "UE 不允许以 root 运行，请换普通用户（官方镜像内是 ue4）"; exit 1; fi
 mkdir -p "$HERE/Saved/Logs"
 if [ ! -f "$HERE/Content/DGY/Maps/DGY_Blockout.umap" ]; then
-  echo "== 首次运行：由 FBX 生成关卡"; "$ED" "$PROJ" -run=pythonscript -script="$HERE/ue/import_blockout.py" -unattended -nullrhi -stdout || true
+  echo "== 首次运行：由 FBX 生成关卡"; "$ED" "$PROJ" -run=pythonscript -script="$HERE/ue/import_blockout.py" -unattended -AllowCommandletRendering -stdout || true
   [ -f "$HERE/Content/DGY/Maps/DGY_Blockout.umap" ] || { echo "关卡生成失败，见 Saved/Logs"; exit 1; }
 fi
 OUT="$HERE/Saved/MovieRenders/$SEQ"; MARK="$(mktemp)"; echo "== 渲染 $SEQ / $CFG"

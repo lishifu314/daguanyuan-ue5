@@ -4,7 +4,7 @@ import numpy as np
 from geom import *
 import arch as A
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-CFG = json.load(open(os.path.join(ROOT, 'config', 'garden.json'), encoding='utf-8'))
+CFG = json.load(open(os.path.join(ROOT, 'data', 'garden.json'), encoding='utf-8'))
 W = CFG['water']; LV = W['level']
 
 def site_frame(s):

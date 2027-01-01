@@ -163,8 +163,19 @@ ffmpeg -framerate 24 -i 'CamWalk_入园.%04d.png' -c:v libx264 -crf 16 -pix_fmt 
 | :--- | :--- |
 | 路线 B，`GPU=cpu` | 已在 Linux 上跑通 |
 | 路线 B，OptiX / CUDA | 未实测，手头没有 NVIDIA 显卡的 Linux 机器 |
-| 路线 A，Windows 命令行 | 待实测 |
+| 路线 A，Windows 命令行 | 已实测（2027-01-01，UE 5.9.0，`LS_Stills` + `MRQ_Preview_1080p`），数据见下表。4K 预设和漫游序列未实测 |
 | 路线 A，Linux 与官方容器 | 未实测，按 Epic 文档编写 |
+
+路线 A 在 Windows 上的实测数据：
+
+| 项目 | 数值 |
+| :--- | :--- |
+| 显卡 | NVIDIA GeForce RTX 4050 Laptop，6 GB 显存，驱动 617.14 |
+| 内存 | 16 GB |
+| 输出 | 12 张 1920×1080 PNG，时间采样 4 |
+| 渲染耗时 | 约 30 秒（含引擎启动，着色器已缓存）；第一次 36 秒 |
+| 显存峰值 | 约 4.1 GB（整机占用，渲染前已占约 1.3 GB） |
+| 生成关卡 | 首次约 4 分 40 秒（含编译着色器），之后约 25 秒 |
 
 ## 9. 常见问题
 
@@ -173,6 +184,7 @@ ffmpeg -framerate 24 -i 'CamWalk_入园.%04d.png' -c:v libx264 -crf 16 -pix_fmt 
 | `VK_ERROR_INCOMPATIBLE_DRIVER`，或 `vulkaninfo` 只有 llvmpipe | 容器没有拿到图形驱动。加 `-e NVIDIA_DRIVER_CAPABILITIES=all`；仍不行就换支持图形的实例 |
 | `Refusing to run with the root privileges` | 换普通用户运行 |
 | 命令正常退出但没有图片 | 引擎里没有 Movie Render Queue 插件。[有人遇到过](https://forums.unrealengine.com/t/mrq-linux/2266110)，且日志不报错。确认 `MovieRenderPipeline` 已启用，再看 `Saved/Logs` |
+| 生成关卡时报 `this editor has no renderer, so materials can't be compiled` | UE 5.9 在 `-nullrhi` 下不能编译材质。改用 `-AllowCommandletRendering`，本仓库的命令和脚本已改好 |
 | 启动时因 Zen / DDC 崩溃 | 本工程已在 `Config/DefaultEngine.ini` 改用工程内的 `DerivedDataCache` |
 | 首次启动很慢 | 在编译着色器。把 `DerivedDataCache` 放到持久盘，下次直接复用 |
 | 显存不足 | 先用 1080p 预设；4K 时降低 `temporal_sample_count` 不省显存，应换更大显存的卡或开启 MRQ 的 High Resolution 分块 |

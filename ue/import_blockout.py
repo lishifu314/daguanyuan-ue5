@@ -1,9 +1,9 @@
 """把 assets/blockout 的 FBX 装配成 UE 关卡。可重复运行：只重建 /Game/DGY 下由本脚本生成的内容。
-  UnrealEditor-Cmd.exe DaGuanYuan.uproject -run=pythonscript -script=".../ue/import_blockout.py" -unattended -nullrhi
+  UnrealEditor-Cmd.exe DaGuanYuan.uproject -run=pythonscript -script=".../ue/import_blockout.py" -unattended -AllowCommandletRendering
 或在编辑器 Python 控制台 / MCP 里：  exec(open(r'...\\ue\\import_blockout.py', encoding='utf-8').read())"""
 import unreal, os, json, math
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')) if '__file__' in globals() else unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-SRC = os.path.join(ROOT, 'assets', 'blockout'); MAN = json.load(open(os.path.join(SRC, 'manifest.json'))); CFG = json.load(open(os.path.join(ROOT, 'config', 'garden.json'), encoding='utf-8'))
+SRC = os.path.join(ROOT, 'assets', 'blockout'); MAN = json.load(open(os.path.join(SRC, 'manifest.json'))); CFG = json.load(open(os.path.join(ROOT, 'data', 'garden.json'), encoding='utf-8'))
 G = '/Game/DGY'; MESH = G+'/Meshes'; MAT = G+'/Materials'; MAP = G+'/Maps/DGY_Blockout'; SEQ = G+'/Cinematics'
 EAL = unreal.EditorAssetLibrary; AT = unreal.AssetToolsHelpers.get_asset_tools(); MEL = unreal.MaterialEditingLibrary; log = lambda *a: unreal.log('DGY '+' '.join(map(str, a)))
 def make(name, path, cls, fac):
@@ -17,6 +17,8 @@ def materials():
     else:
         m = make('M_WB', MAT, unreal.Material, unreal.MaterialFactoryNew()); c = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0); c.set_editor_property('parameter_name', 'Color'); r = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 250); r.set_editor_property('parameter_name', 'Roughness'); r.set_editor_property('default_value', .85)
         MEL.connect_material_property(c, '', unreal.MaterialProperty.MP_BASE_COLOR); MEL.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS); m.set_editor_property('used_with_instanced_static_meshes', True); MEL.recompile_material(m); EAL.save_asset(mp)
+    if not m.get_editor_property('two_sided'):           # 薄片（窗纸、叶片、帘幕）两面都要看得见
+        m.set_editor_property('two_sided', True); MEL.recompile_material(m); EAL.save_asset(mp)
     out = {}
     for n, c in MAN['materials'].items():
         p = f'{MAT}/MI_{n}'
@@ -56,13 +58,13 @@ def scene(meshes):
         c.set_static_mesh(meshes['SM_Flora_'+k]); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.add_instances([unreal.Transform(unreal.Vector(*i[:3]), unreal.Rotator(roll=0, pitch=0, yaw=i[3]), unreal.Vector(i[4],i[4],i[4])) for i in I], False, True); tot += c.get_instance_count()
     log('植物实例', tot, '/', sum(map(len, MAN['foliage'].values())))
     # 脚本 A 春日晴昼：东南偏南，高度角 38°
-    sun = put(unreal.DirectionalLight, 'Sun_春昼', (0,0,12000), (0,-38,-118), 'DGY/灯光'); l = sun.light_component; l.set_mobility(unreal.ComponentMobility.MOVABLE); l.set_editor_property('intensity', 7.); l.set_editor_property('use_temperature', True); l.set_editor_property('temperature', 5600.); l.set_editor_property('light_source_angle', .6)
+    sun = put(unreal.DirectionalLight, 'Sun_春昼', (0,0,12000), (0,-38,-118), 'DGY/灯光'); l = sun.light_component; l.set_mobility(unreal.ComponentMobility.MOVABLE); l.set_editor_property('intensity', 7.); l.set_editor_property('use_temperature', True); l.set_editor_property('temperature', 6400.); l.set_editor_property('light_source_angle', 1.)
     try: l.set_editor_property('atmosphere_sun_light', True)
     except Exception as e: unreal.log_warning('DGY '+str(e))
-    put(unreal.SkyAtmosphere, 'SkyAtmosphere', folder='DGY/灯光'); sky = put(unreal.SkyLight, 'SkyLight', (0,0,5000), folder='DGY/灯光'); s = sky.get_component_by_class(unreal.SkyLightComponent); s.set_mobility(unreal.ComponentMobility.MOVABLE); s.set_editor_property('real_time_capture', True); s.set_editor_property('intensity', 1.2)
+    put(unreal.SkyAtmosphere, 'SkyAtmosphere', folder='DGY/灯光'); sky = put(unreal.SkyLight, 'SkyLight', (0,0,5000), folder='DGY/灯光'); s = sky.get_component_by_class(unreal.SkyLightComponent); s.set_mobility(unreal.ComponentMobility.MOVABLE); s.set_editor_property('real_time_capture', True); s.set_editor_property('intensity', 2.2); s.set_editor_property('light_color', unreal.Color(r=255, g=234, b=212, a=255))
     fog = put(unreal.ExponentialHeightFog, 'Fog', (0,0,-100), folder='DGY/灯光').get_component_by_class(unreal.ExponentialHeightFogComponent); fog.set_editor_property('fog_density', .003); fog.set_editor_property('start_distance', 6000.)
     pp = put(unreal.PostProcessVolume, 'PP_全局', folder='DGY/灯光'); pp.unbound = True; q = pp.settings
-    for k, v in (('auto_exposure_method', unreal.AutoExposureMethod.AEM_HISTOGRAM),('auto_exposure_min_brightness', .2),('auto_exposure_max_brightness', 12.),('bloom_intensity', .15),('vignette_intensity', .15)): q.set_editor_property('override_'+k, True); q.set_editor_property(k, v)
+    for k, v in (('auto_exposure_method', unreal.AutoExposureMethod.AEM_HISTOGRAM),('auto_exposure_min_brightness', .2),('auto_exposure_max_brightness', 12.),('auto_exposure_bias', .35),('color_saturation', unreal.Vector4(1.1, 1.1, 1.1, 1.)),('bloom_intensity', .15),('vignette_intensity', .15)): q.set_editor_property('override_'+k, True); q.set_editor_property(k, v)
     pp.set_editor_property('settings', q); put(unreal.PlayerStart, 'PlayerStart_正门外', (0,23000,120), (0,0,-90))
     cams = []
     for n, p, t, f in CFG['cameras']:

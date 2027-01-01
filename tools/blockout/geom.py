@@ -3,6 +3,15 @@ import math
 from math import sin, cos, pi, hypot
 from mathutils import Vector, noise
 
+def volume(vs, fs):
+    """有向体积的 6 倍；为负说明面朝内。"""
+    o = [sum(p[i] for p in vs)/len(vs) for i in range(3)]; t = 0.
+    for f in fs:
+        ax, ay, az = (vs[f[0]][i]-o[i] for i in range(3))
+        for p, q in zip(f[1:], f[2:]):
+            bx, by, bz = (vs[p][i]-o[i] for i in range(3)); dx, dy, dz = (vs[q][i]-o[i] for i in range(3)); t += ax*(by*dz-bz*dy)+ay*(bz*dx-bx*dz)+az*(bx*dy-by*dx)
+    return t
+
 class Mesh:
     """收集面片；push/pop 管理局部坐标系（平移 + 绕 Z 旋转）。"""
     def __init__(s, name):
@@ -14,6 +23,7 @@ class Mesh:
     def __exit__(s, *a): s.stack.pop()
     def add(s, vs, fs, mat):
         x, y, w, c, n = s.stack[-1]; k = len(s.v)
+        if len(vs) < 3000 and volume(vs, fs) < 0: fs = [tuple(reversed(f)) for f in fs]   # 保证法线朝外
         e = (0.,0.,0.)
         if len(vs) < 400: s.k += 1; e = ((s.k*5%7-3)*.0006, (s.k*3%7-3)*.0006, (s.k*4%11)*.0006)   # 毫米级错位，避免共面闪烁
         s.v.extend((x + c*p[0] - n*p[1] + e[0], y + n*p[0] + c*p[1] + e[1], w + p[2] + e[2]) for p in vs)

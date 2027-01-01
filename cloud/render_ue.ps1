@@ -5,7 +5,7 @@ $root = Split-Path $PSScriptRoot -Parent; $proj = Join-Path $root 'DaGuanYuan.up
 foreach ($p in $ed, $proj) { if (-not (Test-Path $p)) { Write-Error "not found: $p"; exit 1 } }
 $map = Join-Path $root 'Content\DGY\Maps\DGY_Blockout.umap'
 if (-not (Test-Path $map)) {
-  & $ed $proj -run=pythonscript "-script=$root\ue\import_blockout.py" -unattended -nullrhi -stdout
+  & $ed $proj -run=pythonscript "-script=$root\ue\import_blockout.py" -unattended -AllowCommandletRendering -stdout
   if (-not (Test-Path $map)) { Write-Error 'level import failed, see Saved\Logs'; exit 1 }
 }
 $out = Join-Path $root "Saved\MovieRenders\$Seq"; $t = Get-Date
