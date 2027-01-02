@@ -161,8 +161,8 @@ def build_context(B):
     x = -265
     while x < 265: w = R.uniform(10,17); house(x+w/2, 247+R.uniform(-1,1), w-1.5, 6.5, 2.9); house(x+w/2, 268+R.uniform(-2,2), w-3, 6, 2.8); x += w
     B.box(-335,335,229,237,-.1,.06,'Path'); B.box(-16,16,-262,-236,-.1,.06,'Path')
-    for a, b, c, d in ((-4500,4500,300,4800),(-4500,4500,-1500,-300),(-4500,-335,-300,300),(335,4500,-300,300)): B.box(a,b,c,d,-.6,-.06,'GroundFar')
-    for k, (r, h, sd) in enumerate(((2200,70,1),(3000,130,2),(3900,210,3))):     # 西北至正北远山剪影
+    for a, b, c, d in ((-40000,40000,300,40000),(-40000,40000,-40000,-300),(-40000,-335,-300,300),(335,40000,-300,300)): B.box(a,b,c,d,-.6,-.06,'GroundFar')
+    for k, (r, h, sd) in enumerate(((2200,70,1),(3000,130,2),(3900,210,3))):     # 北面与西面远山剪影，两端渐低入地
         pts = []
-        for i in range(61): a = math.radians(70+i*1.5); z = h*(.45+.55*abs(noise.noise(Vector((i*.13,sd*9.1,0)))*1.6)); pts.append((r*cos(a), r*sin(a), z))
+        for i in range(121): a = math.radians(40+i*1.5); z = h*min(1, i/16, (120-i)/16)**1.3*(.45+.55*abs(noise.noise(Vector((i*.13,sd*9.1,0)))*1.6)); pts.append((r*cos(a), r*sin(a), z))
         B.sheet([[(p[0],p[1],-5) for p in pts],[(p[0]*1.06,p[1]*1.06,p[2]) for p in pts]], 2, 'Context')

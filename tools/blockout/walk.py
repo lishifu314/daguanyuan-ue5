@@ -116,6 +116,20 @@ class Scene:
             for _, _, mat, a, b, _, _ in PIECE[i:j]:
                 P = s.V[s.off[n][0]+a:s.off[n][0]+b]; foot += [s.sites[n]['name']]*(mat in ('Stone','Marble') and max(p[2] for p in P)-min(p[2] for p in P) < .3)
         return fl, poke, foot
+    def gaps(s):
+        """檐下空隙：在梁顶到屋面之间水平射线，不得一路穿过整座房。"""
+        bad = {}; num = 0
+        for n, nm, a, fr in LOG:
+            if nm != 'hall' or n not in s.sites or a['sides'] == 'o': continue
+            num += 1; b = sum(a['bays']); dep = a['fp']+a['rd']+a['bp']; z0 = a['z0']+a['base']+a['H']-.3
+            for o, d, l in [((a['u']-b/2+b*(i+.5)/23, a['v']-.25), (0,1), dep+.5) for i in range(23)]+[((a['u']-b/2-.25, a['v']+a['fp']+a['rd']*(i+.5)/9), (1,0), b+.5) for i in range(9)]:
+                for k in range(7 if a['roof'] else 19):          # 有屋面的量到檐口，楼阁下层量到腰檐内
+                    p = s.w(n, W(fr, (*o, z0+k*.06)))
+                    h = s.T.ray_cast(p, UP, 3.)
+                    if h[0] is None or h[3] < .25 and h[1].z > 0: break      # 已到屋面以上或屋面厚度之内
+                    e = s.w(n, W(fr, (o[0]+d[0],o[1]+d[1],z0+k*.06)))-p
+                    if s.T.ray_cast(p, e, l)[0] is None: bad[s.sites[n]['name'], tuple(round(q) for q in W(fr,(a['u'],a['v'],a['z0'])))] = round(z0+k*.06, 1)
+        return num, [f'{k[0]} {k[1]} 高 {v}' for k, v in bad.items()]
     def style(s):
         """省亲别墅用色统一；各院厢房正面朝向院心。"""
         col, face = [], []

@@ -62,6 +62,11 @@ def s02(B):                                              # z=0 为常水位
     for sg in (-1,1): B.box(-2.2,2.2,*sorted((sg*10.85,sg*13.2)),.6,1.06,'Path')      # 桥头接路
     for u in (-12,-8,8,12): plant(B,'willow',u,13.,1.,.9); plant(B,'willow',u,-13.,1.,.9)
 
+def infill(B, hw, v0, v1, z0, z1, mat):
+    """檐下垫板：沿柱网一圈封住梁与屋面之间的空隙。"""
+    for v in (v0, v1): B.box(-hw, hw, v-.05, v+.05, z0, z1, mat)
+    for u in (-hw, hw): B.box(u-.05, u+.05, v0, v1, z0, z1, mat)
+
 def _storey2(B, bays, f, r, b, base, H1, tie, H2, Rh, D, ov, mat, fr=None, bk=None, wood='Wood', wall='Wall', flip=False, door=None):
     """两层楼阁：下层 + 腰檐 + 平坐 + 上层歇山。v=0 为前檐柱线。返回上层楼面标高。
     楼梯在左梢间（flip 时在右），上下口前各留 1.1 m 歇脚平台；door=-1/1 表示该侧山墙上下层开门接复道。"""
@@ -70,6 +75,7 @@ def _storey2(B, bays, f, r, b, base, H1, tie, H2, Rh, D, ov, mat, fr=None, bk=No
     hall(B, 0, 0, bays, f, r, b, base, H1, 1., D, None, ov, fr=fr or 'd'*n, bk=bk or 'w'*(n//2)+'d'+'w'*(n//2), parts=parts, bstep=True, wood=wood, wall=wall, sides=sd('s'), sidew=1.8)
     z = base+H1+tie; hw = W_/2; w = min(1.35, (bays[0]-.5)/2); v0 = f+1.1; L = r-1.1-w-.17; u0 = -hw+.14
     with B.push(0, dep/2): roof_skirt(B, hw, dep/2, hw-.1, dep/2-.1, base+H1, tie*.8, ov, mat)
+    infill(B, hw, 0, dep, base+H1-.5, base+H1+tie*.8-.3, wood)
     hole = (u0, u0+2*w, v0, v0+L+w); slab(B, -hw-.5, hw+.5, -.5, dep+.5, z, .3, 'Floor', hole if not flip else (-hole[1], -hole[0], v0, v0+L+w)); STAIRS.append((B.name, B.stack[-1], (u0,v0,w,L,base,z), flip))
     if flip:
         with Mirror(B): stair2(B, u0, v0, w, L, base, z, rmat=wood)
@@ -113,7 +119,7 @@ def s03(B):                                              # 院坪 z=0（世界 +
             for i in range(n+1): B.cbox(-15.8+31.6*i/n, v, BZ+5.4, .42, .9, .95, 'Lacquer')
         for u in (-15.8,15.8):
             for i in range(1,16): B.cbox(u, 18.*i/16, BZ+5.4, .9, .42, .95, 'Lacquer')
-        Z2 = BZ+5.4+1.1+1.2
+        Z2 = BZ+5.4+1.1+1.2; infill(B,15.8,0,18,BZ+4.95,BZ+6.65,'Palace'); infill(B,14.4,1.8,16.2,Z2+3.95,Z2+5.2,'Palace')
         with B.push(0,9): roof_skirt(B,15.8,9,14.6,7.9,BZ+6.5,1.0,1.6,'Glaze')
         slab(B,-15.,15.,.6,17.4,Z2,.35,'Floor',(-11.85,-8.85,4.4,12.2)); stair2(B,-11.85,4.4,1.5,6.3,BZ,Z2,rmat='Lacquer',wallside=False); STAIRS.append((B.name,B.stack[-1],(-11.85,4.4,1.5,6.3,BZ,Z2),False))
         for a, b in ((.75,7.6),(17.25,10.4)): rail(B,[(14.9,b),(14.9,a),(-14.9,a),(-14.9,b)],Z2,mat='Lacquer')
@@ -311,7 +317,7 @@ def s14(B):                                              # z=0 为常水位
         for j in range(4): B.cyl(-5.6+2.24*i,-3.8+2.53*j,-1.6,1.1,.22,'Stone',10)
     B.box(-6.3,6.3,-4.3,4.3,1.1,1.35,'Floor')
     with B.push(0,0,1.35):
-        hall(B,0,-2.7,[2.9,3.6,2.9],0,5.4,0,0,3.25,1,.28,None,fr='ddd',bk='ddd',sides='w',step=False)
+        hall(B,0,-2.7,[2.9,3.6,2.9],0,5.4,0,0,3.25,1,.28,None,fr='ddd',bk='ddd',sides='w',step=False); infill(B,4.7,-2.7,2.7,2.8,3.8,'Wood')
         for u in (-6.1,-2.9,2.9,6.1): [B.cyl(u,v,0,3.02,.12,'Wood') for v in (-4.1,4.1)]
         for s in (-1,1): [B.cyl(s*6.1,v,0,3.02,.12,'Wood') for v in (-1.2,1.2)]; rail(B,[(-6.15,s*4.15),(-.98 if s > 0 else 6.15,s*4.15)],h=.8,mat='Wood'); rail(B,[(s*6.15,-4.15),(s*6.15,-1.1)],h=.8,mat='Wood'); rail(B,[(s*6.15,1.1),(s*6.15,4.15)],h=.8,mat='Wood')
         rail(B,[(.98,4.15),(6.15,4.15)],h=.8,mat='Wood'); roof_hipgable(B,6.1,4.1,3.25,2.8,1.2,'Roof')

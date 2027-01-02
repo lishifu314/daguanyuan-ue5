@@ -125,7 +125,9 @@ def rail(B, pts, z=0, h=.9, mat='Stone', gap=1.8, solid=True):
     for k, (a, b) in enumerate(zip(pts, pts[1:])):
         L = hypot(b[0]-a[0], b[1]-a[1]); n = max(1, round(L/gap)); za = a[2] if len(a) > 2 else z; zb = b[2] if len(b) > 2 else z
         for i in range(1 if k else 0, n+1):
-            t = i/n; B.cbox(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, za+(zb-za)*t, .16, .16, h+.2, mat)
+            t = i/n; u, v, w = a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, za+(zb-za)*t; x, y, q, c, s = B.stack[-1]
+            key = ('add' in B.__dict__, round(x+c*u-s*v, 1), round(y+s*u+c*v, 1), round(q+w, 1)); B.posts = getattr(B, 'posts', set())
+            if key not in B.posts: B.posts.add(key); B.cbox(u, v, w, .16, .16, h+.2, mat)      # 两段栏杆共用转角望柱，不重复建
         B.bar((a[0],a[1],za+h-.12), (b[0],b[1],zb+h-.12), .12, .12, mat)
         if solid: B.bar((a[0],a[1],za+.06), (b[0],b[1],zb+.06), .08, h*.62, mat)
 
@@ -149,10 +151,10 @@ def hall(B, u, v, bays, fp, rd, bp, base, H, Rh, D=.3, roof='ying', ov=1., fr=No
                 for x in us:
                     B.cyl(x, r, 0, h_-.16-D*.3, D/2, wood, 12)
                     if z0 == 0: B.cyl(x, r, 0, .2, D*.8, stone, 12, D*.62)
-                B.bar((us[0], r, h_-.64), (us[-1], r, h_-.64), .2, .38, wood)
+                B.bar((us[0], r, h_-.64), (us[-1], r, h_-.64), .2, .5 if roof == 'xie' else .44, wood)
             for x in us:
                 if Hf and fp > 0: B.bar((x, 0, Hf-.62), (x, fp, Hf-.62), .2, .3, wood); B.bar((x, fp, H-.62), (x, dep, H-.62), .2, .3, wood)
-                else: B.bar((x, 0, H-.62), (x, dep, H-.62), .2, .3, wood)
+                else: B.bar((x, 0, H-.62), (x, dep, H-.62), .2, .42, wood)
             h = H-.36
             for i in range(n):
                 front(B, (xs[i], fp), (xs[i+1], fp), 0, h, fr[i], wood, wall, D=D if z0 == 0 else 0.); front(B, (xs[i], fp+rd), (xs[i+1], fp+rd), 0, h, bk[i], wood, wall, D=D if z0 == 0 else 0.)

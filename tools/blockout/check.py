@@ -113,6 +113,7 @@ def main():
     k, b = G.ends(); rec('游廊与复道端头接屋或有踏步', not b, cut(b) or f'{k} 个端头全部接上')
     fl, pk, ft = G.pieces(); rec('柱子不悬空', not fl, cut(fl) or '殿堂与廊柱全部落地'); rec('梁柱不露出屋面', not pk, cut(pk) or '无'); rec('楼上柱脚不设石础', not ft, cut(ft) or '无')
     k, b = G.doors(); rec('门扇让开柱础', not b, f'{k} 个门开间，{b} 个重叠'); b = G.plants(); rec('植物不穿建筑', not b, cut(b) or f'{len(inst)} 株中无穿插')
+    k, b = G.gaps(); rec('檐下没有透空的缝', not b, cut(b) or f'{k} 座房屋，梁与屋面之间全部封住')
     c_, f_ = G.style(); rec('省亲别墅用色统一', not c_, cut(c_) or '正楼、配楼均为红漆木作与宫墙红'); rec('厢房正面朝院心', not f_, cut(f_) or '全部朝内')
     # 10 机位
     for nm, p, t, f in C['cameras']:
