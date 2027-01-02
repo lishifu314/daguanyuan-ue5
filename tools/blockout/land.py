@@ -36,6 +36,7 @@ def hills(X, N):
     H = H+g(-246,20,13,70,3.2)+g(250,20,11,60,2.4)+g(-60,196,34,9,2.6)+g(62,194,34,9,2.8)+g(-32,190,9,8,2.6)+g(32,190,9,8,2.6)+g(36,90,11,15,1.1)+g(-36,92,16,14,1.3)+g(-80,10,15,20,1.6)
     return H*smooth((275-np.abs(X))/16)*smooth((225-np.abs(N))/14)
 ROADH = None
+PADS = [(191.2, 126.7, 4.5, 3.1, 1.1, 1.4)]                  # 院落外单栋房屋的平整地坪：(x, n, 半宽, 半深, 标高, 放坡长)，沁芳闸守闸房
 def height(X, N, carve=True, road=True):
     X = np.asarray(X, float); N = np.asarray(N, float); H = hills(X, N)+.12*np.sin(X*.11)*np.cos(N*.09)*((np.abs(X)<270)&(np.abs(N)<220))
     for s in dry_pads():
@@ -49,6 +50,8 @@ def height(X, N, carve=True, road=True):
         for s in dry_pads():                             # 山道不侵入院坪
             u, v = local(s, X, N); w, d = s['size']
             if s['anchor'][2] > 3: H = np.where((np.abs(u) < w/2+.4)&(np.abs(v) < d/2+.4), s['anchor'][2], H)
+    if road:
+        for cx, cn, hw, hd, z, b in PADS: q = np.hypot(np.maximum(np.abs(X-cx)-hw, 0), np.maximum(np.abs(N-cn)-hd, 0)); k = 1-smooth(q/b); H = H*(1-k)+z*k
     if carve:
         D = water_sdf(X, N); bank = smooth((D+.2)/2.2); H = np.where(D > 2, H, np.minimum(H, LV-.05)*(1-bank)+H*bank) ; H = np.where(D < 0, np.maximum(-2.5, LV-.05-.55*(-D)), H)
     return H

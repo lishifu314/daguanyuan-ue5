@@ -5,11 +5,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-import land, build
+import walk; walk.install()
+import land, build, sites
 C = land.CFG; R = []
 def rec(name, ok, msg): R.append((name, ok, msg)); print('OK  ' if ok else 'FAIL', name, '|', msg, flush=True)
 def main():
-    parts, inst = build.generate(); V = []; F = []; own = []; M = []; top = {}
+    walk.reset(); parts, inst = build.generate(); G = walk.Scene(parts, inst, C['sites']); V = []; F = []; own = []; M = []; top = {}
     for n, (B, p, a) in parts.items():
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a)); k = len(V); V += [(p[0]+x*ca-y*sa, p[1]+x*sa+y*ca, p[2]+z) for x, y, z in B.v]; F += [tuple(i+k for i in f) for f in B.f]; own += [n]*len(B.f); M += B.m
         zs = [B.v[i][2] for f, m in zip(B.f, B.m) if m in ('Roof','Glaze','Thatch') for i in f]; top[n] = max(zs) if zs else None
@@ -57,7 +58,7 @@ def main():
     for nm, y in (('花溆石洞', -108.),):
         hw = [min(run((-72, y+t, z), (1,0,0)), run((-72, y+t, z), (-1,0,0))) for t in np.arange(-7,7.1,.5) for z in (-.5,0.,.8)]; hh = min(run((-72+u, y+t, -.9), (0,0,1)) for t in np.arange(-7,7.1,.5) for u in (-.6,0,.6)); rec('花溆洞净宽 ≥6.0 m', 2*min(hw) >= 5.95, f'实测最窄 {2*min(hw):.2f} m'); rec('花溆洞净高 ≥4.6 m', hh+.1 >= 4.55, f'距常水位 {hh+.1:.2f} m')
     o = run((0,148,-.95), (0,0,1)); rec('沁芳桥中孔净高 2.6 m', abs(o+.05-2.6) < .12, f'{o+.05:.2f} m')
-    from geom import Mesh; import sites
+    from geom import Mesh
     bt = Mesh('boat'); sites.boat(bt, 0, 0, 0, 0); gap = min(run((t, 148+x, -.95), (0,0,1))+.05-z for x, _, z in bt.v if z > .6 for t in (-2,-1,0,1,2)); rec('画舫可穿过沁芳桥中孔', gap > .15, f'船高 {max(v[2] for v in bt.v):.2f} m，船篷与拱底最小间隙 {gap:.2f} m')
     g0 = 220-(-0); v0 = 21.6; cen = lambda v: 2.6*math.sin(2*math.pi*(v-v0)/14) if v0 < v < v0+14 else 0.; w = []; h = []
     for v in np.arange(v0-1, v0+15.1, .35): x = cen(v); y = g0-v; w.append((run((x,y,1.5),(1,0,0),9)+run((x,y,1.5),(-1,0,0),9), v)); h.append((run((x,y,.3),(0,0,1),9)+.3, v))
@@ -103,9 +104,19 @@ def main():
     rec('道路只在桥或堤上过水', not cross, str(sorted({c[0] for c in cross})) if cross else '无涉水路段'); m = max(steep); rec('道路最大纵坡 ≤35%（山道设磴步）', m[0] <= .35, f'最陡 {m[0]*100:.0f}%：{m[1]} ({m[2]}, {m[3]})')
     # 8 可达：沿主轴人行（1.0 m 高射线）
     for a, b, nm in (((0,219.5,1.9),(0,212.8,1.9),'正门中门'),((0,20,2.6),(0,-5,2.6),'牌坊至月台前'),((-118,115,1.4),(-118,112.5,1.4),'潇湘馆院门'),((122,121.,1.2),(122,104.,1.4),'怡红院月洞门与院门')): t = ray(a, b); rec('通行 '+nm, t is None, '无阻挡' if t is None else str(t))
-    # 9 机位
+    # 9 走查：可达、护栏、连接、悬空、穿插、用色
+    edge = []; miss = []; num = 0
+    for s in C['sites']: e, m_, k = G.walk(s['li']); edge += e; miss += m_; num += k
+    cut = lambda L: '；'.join(map(str, L[:6]))+(f' 等 {len(L)} 处' if len(L) > 6 else '')
+    rec('房间、楼上、廊与复道都走得到', not miss, cut(miss) or f'{num} 处房间与廊，单步高差 ≤0.45 m 全部可达'); rec('落差 ≥0.8 m 处都有护栏', not edge, cut(edge) or '没有长 2 m 以上的无护栏临空边')
+    b = G.stairs(sites.STAIRS); rec('楼梯上下口与梯段净空', not b, cut(b) or f'{len(sites.STAIRS)} 部楼梯，净高 ≥1.75 m，上下口平台 ≥0.95 m')
+    k, b = G.ends(); rec('游廊与复道端头接屋或有踏步', not b, cut(b) or f'{k} 个端头全部接上')
+    fl, pk, ft = G.pieces(); rec('柱子不悬空', not fl, cut(fl) or '殿堂与廊柱全部落地'); rec('梁柱不露出屋面', not pk, cut(pk) or '无'); rec('楼上柱脚不设石础', not ft, cut(ft) or '无')
+    k, b = G.doors(); rec('门扇让开柱础', not b, f'{k} 个门开间，{b} 个重叠'); b = G.plants(); rec('植物不穿建筑', not b, cut(b) or f'{len(inst)} 株中无穿插')
+    c_, f_ = G.style(); rec('省亲别墅用色统一', not c_, cut(c_) or '正楼、配楼均为红漆木作与宫墙红'); rec('厢房正面朝院心', not f_, cut(f_) or '全部朝内')
+    # 10 机位
     for nm, p, t, f in C['cameras']:
         d = [run(p, (math.cos(a)*math.cos(e), math.sin(a)*math.cos(e), math.sin(e)), 50) for a in np.arange(0,6.28,.52) for e in (-.4,0,.4)]; h = ray(p, t); L_ = math.dist(p, t); rec('机位 '+nm, min(d) > .18 and (h is None or h[2] > min(3.5, L_*.3)), f'最近物体 {min(d):.2f} m；视轴首个物体 ' + ('目标点前无遮挡' if h is None else f'{h[0]} / {h[1]}，{h[2]:.1f} m'))
     bad = sum(r[1] is False for r in R); p = os.path.join(land.ROOT, 'docs', '白模自检报告.md')
-    open(p, 'w', encoding='utf-8').write('# 白模自检报告\n\n由 `tools/blockout/check.py` 生成，直接对白模网格做射线与几何测量。植物代理体不参与遮挡计算。\n\n' + f'共 {len(R)} 项，通过 {len(R)-bad} 项，未通过 {bad} 项。\n\n| 检查项 | 结果 | 数值 |\n| :--- | :---: | :--- |\n' + ''.join(f"| {a} | {'通过' if b else '**未通过**'} | {c} |\n" for a, b, c in R)); print(f'{len(R)-bad}/{len(R)}')
+    open(p, 'w', encoding='utf-8').write('# 白模自检报告\n\n由 `tools/blockout/check.py` 生成，直接对白模网格做射线与几何测量。植物代理体不参与遮挡计算。可达与护栏由 `tools/blockout/walk.py` 在 0.25 m 网格上模拟行走得出。\n\n' + f'共 {len(R)} 项，通过 {len(R)-bad} 项，未通过 {bad} 项。\n\n| 检查项 | 结果 | 数值 |\n| :--- | :---: | :--- |\n' + ''.join(f"| {a} | {'通过' if b else '**未通过**'} | {c} |\n" for a, b, c in R)); print(f'{len(R)-bad}/{len(R)}')
 main()

@@ -24,7 +24,7 @@ def to_obj(B, smooth=False, link=True):
     return o
 def generate():
     """返回 parts: {名称: (Mesh, 世界位置(x,n,z), 旋转)} 与植物实例。"""
-    parts = {}; inst = []
+    parts = {}; inst = []; sites.STAIRS.clear()
     for n, f in (('Env_Terrain',land.build_terrain),('Env_Water',land.build_water),('Env_Roads',land.build_roads),('Env_Bridges',land.build_bridges),('Env_OuterWall',land.build_wall),('Env_Context',land.build_context)):
         B = Mesh(n); f(B); parts[n] = (B, (0,0,0), 0)
     for s in land.CFG['sites']:

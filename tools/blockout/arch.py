@@ -25,7 +25,7 @@ def roof_gable(B, hw, hd, z, h, ov, mat, end=.18, kind='ying', fill='Wall', wall
     if fill:                                             # 山花封护
         for sg in (-1, 1):
             u = sg*(wall_hw or hw); a = [(y, q-ROOF_TH*.5) for y, q in full if abs(y) <= hd+1e-6 or q > 0]
-            a = [(-hd, 0)] + [p for p in a if abs(p[0]) < hd and p[1] > 0] + [(hd, 0)]; m = len(a)
+            a = [(-hd, -.42), (-hd, -.02)] + [p for p in a if abs(p[0]) < hd and p[1] > 0] + [(hd, -.02), (hd, -.42)]; m = len(a)
             vs = [(u-.12, y, z+q) for y, q in a] + [(u+.12, y, z+q) for y, q in a]
             B.add(vs, [tuple(reversed(range(m))), tuple(range(m, 2*m))] + [(i, i+1, m+i+1, m+i) for i in range(m-1)], fill)
 
@@ -92,7 +92,7 @@ def lattice(B, a, b, z0, z1, mat='Wood', pane='Paper', nx=3, nz=4, skirt=.3):
         for i in range(1, nx): u = L*i/nx; B.box(u-.014, u+.014, -.025, .025, max(zs,.07), h-.07, mat)
         for i in range(1, nz): z = zs+(h-zs)*i/nz; B.box(.07, L-.07, -.022, .022, z-.014, z+.014, mat)
 
-def front(B, a, b, z, H, kind, mat='Wood', wall='Wall', doorw=None):
+def front(B, a, b, z, H, kind, mat='Wood', wall='Wall', doorw=None, D=0.):
     """一开间的立面：d 隔扇门（中间留净空）、w 槛墙支摘窗、s 实墙、o 敞开、D 门洞（实墙开门）。"""
     L = hypot(b[0]-a[0], b[1]-a[1]); ang = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))
     with B.push(a[0], a[1], z, ang):
@@ -100,9 +100,10 @@ def front(B, a, b, z, H, kind, mat='Wood', wall='Wall', doorw=None):
         if kind == 's': B.box(0, L, -.12, .12, 0, H, wall); return
         if kind == 'D':
             w = doorw or 1.2; B.box(0, (L-w)/2, -.12, .12, 0, H, wall); B.box((L+w)/2, L, -.12, .12, 0, H, wall); B.box((L-w)/2, (L+w)/2, -.12, .12, 2.3, H, wall); return
-        g = .18; hd = min(2.6 if H < 4.2 else 3.8, H-.45)
+        g = max(.18, .8*D+.03); hd = min(2.6 if H < 4.2 else 3.8, H-.45)
         if kind == 'd':
             w = doorw or max(1.5, (L-2*g)*.5); s = (L-2*g-w)/2
+            if g > .18: [B.box(p, q, -.05, .05, .2, H-.02, mat) for p, q in ((D*.45,g),(L-g,L-D*.45))]   # 抱框补足柱与门扇之间
             lattice(B, (g,0), (g+s,0), 0, hd, mat); lattice(B, (L-g-s,0), (L-g,0), 0, hd, mat)
             B.box(g, L-g, -.05, .05, hd, hd+.1, mat); lattice(B, (g,0), (L-g,0), hd+.1, H-.02, mat, nx=6, nz=2, skirt=0)
         else:
@@ -110,13 +111,14 @@ def front(B, a, b, z, H, kind, mat='Wood', wall='Wall', doorw=None):
             lattice(B, (g,0), (L-g,0), s+.06, min(hd, s+1.85), mat, nx=6, nz=5, skirt=0); t = min(hd, s+1.85)
             lattice(B, (g,0), (L-g,0), t, H-.02, mat, nx=6, nz=2, skirt=0)
 
-def steps(B, u, v, z, w, mat='Stone', run=.35, toward=-1):
-    """自地面上到 z 的踏步，台口在 v，向 toward 方向展开。"""
+def steps(B, u, v, z, w, mat='Stone', run=.35, toward=-1, rl=0.):
+    """自地面上到 z 的踏步，台口在 v，向 toward 方向展开；rl>0 时两侧垂带上立栏杆。"""
     n = max(1, round(z/.15)); 
     for i in range(n-1):
         h = z*(i+1)/n; d = (n-1-i)*run; a, b = sorted((v, v+toward*d)); B.box(u-w/2, u+w/2, a, b, 0 if i == 0 else z*i/n, h, mat)
     for sg in (-1, 1):
         B.bar((u+sg*(w/2+.14), v, z-.06), (u+sg*(w/2+.14), v+toward*(n-1)*run, 0), .26, .08, mat)
+        if rl: rail(B, [(u+sg*(w/2+.14), v, z), (u+sg*(w/2+.14), v+toward*(n-1)*run, .02)], h=rl, mat=mat)
 
 def rail(B, pts, z=0, h=.9, mat='Stone', gap=1.8, solid=True):
     """望柱栏杆，pts 可带第三维标高。"""
@@ -128,33 +130,37 @@ def rail(B, pts, z=0, h=.9, mat='Stone', gap=1.8, solid=True):
         if solid: B.bar((a[0],a[1],za+.06), (b[0],b[1],zb+.06), .08, h*.62, mat)
 
 def hall(B, u, v, bays, fp, rd, bp, base, H, Rh, D=.3, roof='ying', ov=1., fr=None, bk=None, sides='s', parts=(), sidep=0., z0=0., step=True, stepw=None,
-         mat='Roof', wood='Wood', wall='Wall', stone='Stone', bstep=False, plat=.6, back_open=None):
-    """通用殿堂。v 为前檐柱线；parts=[(柱缝序号, 开口宽, 开口中心比例)]；返回尺寸信息。"""
+         mat='Roof', wood='Wood', wall='Wall', stone='Stone', bstep=False, plat=.6, sidew=1.2, Hf=None, bstepw=1.6):
+    """通用殿堂。v 为前檐柱线；parts=[(柱缝序号, 开口宽, 开口中心比例)]；返回尺寸信息。
+    sides：s 实墙、w 窗、o 敞开、D 开门，可给 (左, 右)；Hf 为前檐柱高；楼上（z0>0）柱脚不设石础。"""
     W = sum(bays); dep = fp+rd+bp; n = len(bays); xs = [-W/2]
     for b in bays: xs.append(xs[-1]+b)
     fr = fr or 'w'*(n//2)+'d'+'w'*(n-n//2-1); bk = bk or 's'*n
     with B.push(u, v, z0):
         hw = W/2+sidep
         B.box(-hw-plat, hw+plat, -plat, dep+plat, 0 if z0 == 0 else -.0, base, stone) if base > 0 else None
-        if step and base > .1:
-            steps(B, 0, -plat, base, stepw or bays[n//2]); 
-            if bstep: steps(B, 0, dep+plat, base, 1.6, toward=1)
+        if step and base > .1: steps(B, 0, -plat, base, stepw or bays[n//2])
+        if bstep and base > .1: steps(B, 0, dep+plat, base, bstepw, toward=1)
         with B.push(0, 0, base):
             rows = [0.]+([fp] if fp > 0 else [])+[fp+rd]+([dep] if bp > 0 else [])
             us = ([-hw] if sidep else [])+xs+([hw] if sidep else [])
             for r in rows:
+                h_ = Hf if Hf and r == 0 and fp > 0 else H
                 for x in us:
-                    B.cyl(x, r, 0, H, D/2, wood, 12); B.cyl(x, r, 0, .2, D*.8, stone, 12, D*.62)
-                B.bar((us[0], r, H-.36), (us[-1], r, H-.36), .2, .34, wood)
-            for x in us: B.bar((x, 0, H-.3), (x, dep, H-.3), .2, .3, wood)
+                    B.cyl(x, r, 0, h_-.16-D*.3, D/2, wood, 12)
+                    if z0 == 0: B.cyl(x, r, 0, .2, D*.8, stone, 12, D*.62)
+                B.bar((us[0], r, h_-.64), (us[-1], r, h_-.64), .2, .38, wood)
+            for x in us:
+                if Hf and fp > 0: B.bar((x, 0, Hf-.62), (x, fp, Hf-.62), .2, .3, wood); B.bar((x, fp, H-.62), (x, dep, H-.62), .2, .3, wood)
+                else: B.bar((x, 0, H-.62), (x, dep, H-.62), .2, .3, wood)
             h = H-.36
             for i in range(n):
-                front(B, (xs[i], fp), (xs[i+1], fp), 0, h, fr[i], wood, wall); front(B, (xs[i], fp+rd), (xs[i+1], fp+rd), 0, h, bk[i], wood, wall)
-            for x in (xs[0], xs[-1]):
-                if sides == 'w':
+                front(B, (xs[i], fp), (xs[i+1], fp), 0, h, fr[i], wood, wall, D=D if z0 == 0 else 0.); front(B, (xs[i], fp+rd), (xs[i+1], fp+rd), 0, h, bk[i], wood, wall, D=D if z0 == 0 else 0.)
+            for x, sd in zip((xs[0], xs[-1]), sides if len(sides) == 2 else sides*2):
+                if sd == 'w':
                     k = max(1, round(rd/3.))
                     for j in range(k): front(B, (x, fp+rd*j/k), (x, fp+rd*(j+1)/k), 0, h, 'w', wood, wall)
-                elif sides != 'o': front(B, (x, fp), (x, fp+rd), 0, h, 's', wood, wall)
+                elif sd != 'o': front(B, (x, fp), (x, fp+rd), 0, h, sd, wood, wall, sidew)
             for i, w, c in parts:
                 x = xs[i]; m = fp+rd*c; B.box(x-.07, x+.07, fp, m-w/2, 0, h, wood); B.box(x-.07, x+.07, m+w/2, fp+rd, 0, h, wood); B.box(x-.07, x+.07, m-w/2, m+w/2, 2.4, h, wood)
             if roof:
@@ -163,8 +169,10 @@ def hall(B, u, v, bays, fp, rd, bp, base, H, Rh, D=.3, roof='ying', ov=1., fr=No
                     ROOFS[roof](B, hw, dep/2, H, Rh, ov, mat, **kw)
     return dict(hw=W/2+sidep, dep=dep, top=z0+base+H+Rh, xs=[u+x for x in xs])
 
-def gallery(B, pts, w=1.8, base=.3, H=2.75, h=1.15, bay=2.4, mat='Roof', wood='Wood', z=None, bench=True, legs=0., roofed=True, open_at=(), floor='Stone', ov=.55):
-    """抄手游廊/曲廊：沿折线展开，pts 可带标高。legs>0 时架空落柱。"""
+def gallery(B, pts, w=1.8, base=.3, H=2.75, h=1.15, bay=2.4, mat='Roof', wood='Wood', z=None, bench=True, legs=0., roofed=True, floor='Stone', ov=.55, foot=None, step=(0,0), trim=(0.,0.), guard=0., opens=()):
+    """抄手游廊/曲廊：沿折线展开，pts 可带标高。legs>0 时架空落柱；foot 为各折点柱脚标高，柱子一直落到该处（None 为不设柱）。
+    step 在端头补一级踏步；trim 为屋面两端让开房屋出檐的长度；guard>0 时两侧加实心栏板护栏；
+    opens=[(段序号, 柱间序号)] 处坐凳断开并设踏步，供穿行。"""
     P = [(p[0], p[1], p[2] if len(p) > 2 else 0.) for p in pts]; n = len(P); N = []
     for i in range(n):
         d = []
@@ -175,25 +183,33 @@ def gallery(B, pts, w=1.8, base=.3, H=2.75, h=1.15, bay=2.4, mat='Roof', wood='W
     off = lambda i, k, dz=0.: (P[i][0]+N[i][0]*N[i][2]*k, P[i][1]+N[i][1]*N[i][2]*k, P[i][2]+dz)
     lerp = lambda a, b, t: tuple(a[j]+(b[j]-a[j])*t for j in range(3)); hw = w/2
     for i in range(n-1):
-        a0, a1, b0, b1 = off(i,-hw-.2), off(i,hw+.2), off(i+1,-hw-.2), off(i+1,hw+.2); th = base if not legs else .25
-        vs = [(*p[:2], p[2]+base-th) for p in (a0,b0,b1,a1)] + [(*p[:2], p[2]+base) for p in (a0,b0,b1,a1)]
+        a0, a1, b0, b1 = off(i,-hw-.2), off(i,hw+.2), off(i+1,-hw-.2), off(i+1,hw+.2); fly = legs or foot
+        vs = [(*p[:2], p[2]+base-.25 if fly else -.05) for p in (a0,b0,b1,a1)] + [(*p[:2], p[2]+base) for p in (a0,b0,b1,a1)]
         B.add(vs, [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)], floor)
         L = hypot(P[i+1][0]-P[i][0], P[i+1][1]-P[i][1]); k = max(1, round(L/bay))
         for sg in (-1, 1):
             p, q = off(i, sg*hw), off(i+1, sg*hw)
             for j in range(k+1):
-                if j == k and i < n-2: continue
                 c = lerp(p, q, j/k)
+                if foot and foot[i] is not None and foot[i+1] is not None and (j < k or i == n-2 or foot[i+2] is None): B.cyl(c[0], c[1], foot[i]+(foot[i+1]-foot[i])*j/k-.03, c[2]+base-.2, .13, wood, 10)
+                if j == k and i < n-2: continue
                 if legs: B.cyl(c[0], c[1], c[2]+base-legs, c[2]+base-.2, .16, 'Stone', 8)
-                B.cyl(c[0], c[1], c[2]+base, c[2]+base+(H if roofed else .95), .1 if roofed else .06, wood, 8)
-            if roofed: B.bar((*p[:2], p[2]+base+H-.25), (*q[:2], q[2]+base+H-.25), .12, .25, wood); B.bar((*p[:2], p[2]+base+H-.55), (*q[:2], q[2]+base+H-.55), .05, .3, wood)
-            if bench and (i, sg) not in open_at:
-                B.bar((*p[:2], p[2]+base+.4), (*q[:2], q[2]+base+.4), .32, .06, wood); B.bar((*p[:2], p[2]+base+.8), (*q[:2], q[2]+base+.8), .07, .07, wood)
+                B.cyl(c[0], c[1], c[2]+base, c[2]+base+(H-.16 if roofed else .95), .1 if roofed else .06, wood, 8)
+            if roofed: B.bar((*p[:2], p[2]+base+H-.45), (*q[:2], q[2]+base+H-.45), .12, .25, wood); B.bar((*p[:2], p[2]+base+H-.72), (*q[:2], q[2]+base+H-.72), .05, .28, wood)
+            if guard: B.bar((*p[:2], p[2]+base+.04), (*q[:2], q[2]+base+.04), .06, guard*.7, wood); B.bar((*p[:2], p[2]+base+guard-.08), (*q[:2], q[2]+base+guard-.08), .1, .08, wood)
+            elif bench:
+                o = sorted(j for i_, j in opens if i_ == i); cut = [0]+[c for j in o for c in (j/k, (j+1)/k)]+[1]
+                for s_, t_ in zip(cut[::2], cut[1::2]):
+                    if t_-s_ > 1e-6: a_, b_ = lerp(p, q, s_), lerp(p, q, t_); B.bar((*a_[:2], a_[2]+base+.4), (*b_[:2], b_[2]+base+.4), .32, .06, wood); B.bar((*a_[:2], a_[2]+base+.8), (*b_[:2], b_[2]+base+.8), .07, .07, wood)
+                for j in o: a_, b_ = (lerp(off(i, sg*(hw+.37)), off(i+1, sg*(hw+.37)), (j+d)/k) for d in (.08,.92)); B.bar((*a_[:2], -.05), (*b_[:2], -.05), .35, .05+base/2, floor)
         if roofed:
             R = []
-            for t in (i, i+1):
-                R.append([off(t, kk, base+H+zz) for kk, zz in ((hw+ov,-.3),(hw,0),(hw*.55,h*.62),(hw*.22,h*.95),(0,h),(-hw*.22,h*.95),(-hw*.55,h*.62),(-hw,0),(-hw-ov,-.3))])
+            for t, o in ((i, i+1), (i+1, i)):
+                c_ = trim[0] if t == 0 else trim[1] if t == n-1 else 0.; c_ /= hypot(P[t][0]-P[o][0], P[t][1]-P[o][1])
+                R.append([lerp(off(t, kk, base+H+zz), off(o, kk, base+H+zz), c_) for kk, zz in ((hw+ov,-.3),(hw,0),(hw*.55,h*.62),(hw*.22,h*.95),(0,h),(-hw*.22,h*.95),(-hw*.55,h*.62),(-hw,0),(-hw-ov,-.3))])
             B.sheet(R, .14, mat)
+    for s_, a, b in ((step[0], 0, 1), (step[1], -1, -2)):  # 端头踏步
+        if s_: l = hypot(P[a][0]-P[b][0], P[a][1]-P[b][1]); B.bar((P[a][0],P[a][1],-.05), (P[a][0]+(P[a][0]-P[b][0])/l*.35, P[a][1]+(P[a][1]-P[b][1])/l*.35, -.05), w+.4, .05+base/2, floor)
 
 def wallrun(B, pts, h=3., t=.45, gaps=(), mat='Wall', base=1.0, cap='Roof', closed=False, capw=.5, stone='Stone'):
     """院墙：石裙 + 粉墙 + 瓦顶。gaps=[(段序号, 距起点中心, 宽)]；点可带标高。"""
@@ -224,13 +240,18 @@ def slab(B, u0, u1, v0, v1, z, th, mat, hole=None):
     if not hole: B.box(u0,u1,v0,v1,z-th,z,mat); return
     a,b,c,d = hole; B.box(u0,a,v0,v1,z-th,z,mat); B.box(b,u1,v0,v1,z-th,z,mat); B.box(a,b,v0,c,z-th,z,mat); B.box(a,b,d,v1,z-th,z,mat)
 
-def stair2(B, u0, v0, w, L, z0, z1, mat='Wood'):
-    """双跑楼梯：第一跑沿 +v，平台，第二跑沿 -v 回到 v0+L 侧上方。占地 2w × (L+w)。"""
-    zm = (z0+z1)/2; n = max(2, round((zm-z0)/.18))
+def stair2(B, u0, v0, w, L, z0, z1, mat='Wood', rmat=None, wallside=True):
+    """双跑楼梯：第一跑沿 +v，平台，第二跑沿 -v 回到 v0。占地 2w × (L+w)。梯段、平台与上层洞口都带立柱栏杆。
+    wallside=True 表示第一跑外侧贴墙，不另设栏杆。"""
+    zm = (z0+z1)/2; n = max(2, round((zm-z0)/.18)); rm = rmat or mat; e = .05
     for k, (u, a, sgn, zs) in enumerate(((u0, v0, 1, z0), (u0+w, v0+L, -1, zm))):
         for i in range(n):
             p, q = sorted((a+sgn*L*i/n, a+sgn*L*(i+1)/n)); z = zs+(zm-z0)*(i+1)/n; B.box(u, u+w-.04, p, q, max(z0, z-.34), z, mat)
-    B.box(u0, u0+2*w, v0+L, v0+L+w, zm-.15, zm, mat); B.bar((u0+w-.02, v0, z0+.9), (u0+w-.02, v0+L, zm+.9), .05, .06, mat); B.bar((u0+w-.02, v0+L, zm+.9), (u0+w-.02, v0, z1+.9), .05, .06, mat)
+    B.box(u0, u0+2*w, v0+L, v0+L+w, zm-.15, zm, mat); r = lambda P, **k: rail(B, P, mat=rm, gap=1.2, **k)
+    r([(u0+w-e,v0+.1,z0+.15),(u0+w-e,v0+L,zm)]); r([(u0+w+e-.02,v0+L,zm+.1),(u0+w+e-.02,v0+.1,z1)]); r([(u0+2*w-e,v0+L+w-.1,zm),(u0+2*w-e,v0+L,zm),(u0+2*w-e,v0+.1,z1)])
+    if not wallside: r([(u0+e,v0+.1,z0+.15),(u0+e,v0+L,zm),(u0+e,v0+L+w-.1,zm),(u0+2*w-e,v0+L+w-.1,zm)])
+    # 上层洞口：第一跑一侧与两条长边
+    t = .07; r([(u0+2*w+t,v0,z1),(u0+2*w+t,v0+L+w+t,z1)]+([(u0-t,v0+L+w+t,z1)] if not wallside else [])); r([(u0+w,v0-t,z1),(u0+(0 if wallside else -t),v0-t,z1)]+([(u0-t,v0+L+w+t,z1)] if not wallside else []))
 
 def arch_bridge(B, L, W, spans, rise, mat='Stone', z0=0., end=None, rh=.9, flat=0., railm=None, th=.3, waist=None, wood=False):
     """沿 v 方向的拱桥，中心在原点。spans=[(中心, 净跨, 拱顶净高)]；rise 为桥面中点标高，end 为桥头标高，z0 为水面。"""

@@ -26,6 +26,13 @@ def materials():
         i = make('MI_'+n, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(i, m); c = (.07,.13,.15) if n == 'Water' else c; MEL.set_material_instance_vector_parameter_value(i, 'Color', unreal.LinearColor(*c)); MEL.set_material_instance_scalar_parameter_value(i, 'Specular', .25 if n == 'Water' else .5);   # 水：深底色、反射率约 2%，否则发白
         MEL.set_material_instance_scalar_parameter_value(i, 'Roughness', .06 if n in ('Water','Mirror') else .85); EAL.save_asset(p); out[n] = i
     return out
+def nanite(m):
+    """开 Nanite，避免非 Nanite 网格挤爆虚拟阴影贴图；回退网格保留全部三角面，供碰撞使用。"""
+    s = m.get_editor_property('nanite_settings'); s.set_editor_property('enabled', True)
+    for k, v in (('fallback_target', getattr(getattr(unreal, 'NaniteFallbackTarget', None), 'PERCENT_TRIANGLES', None)), ('fallback_percent_triangles', 1.)):
+        try: s.set_editor_property(k, v)
+        except Exception as e: unreal.log_warning(f'DGY Nanite {k}: {e}')
+    unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(m, s, True)
 def import_meshes(mats):
     unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0'); tasks = []
     for f in sorted(os.listdir(SRC)):
@@ -40,8 +47,8 @@ def import_meshes(mats):
             k = str(s.get_editor_property('imported_material_slot_name')).split('.')[0]
             if k in mats: m.set_material(i, mats[k])
             else: unreal.log_warning(f'DGY 材质槽未识别 {n}:{k}')
-        m.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE); EAL.save_loaded_asset(m); res[n] = m
-    log('网格', len(res), '/', len(tasks)); return res
+        m.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE); nanite(m); EAL.save_loaded_asset(m); res[n] = m
+    log('网格', len(res), '/', len(tasks), 'Nanite', sum(m.get_editor_property('nanite_settings').get_editor_property('enabled') for m in res.values())); return res
 V = lambda p: unreal.Vector(p[0]*100, p[1]*100, p[2]*100)
 def scene(meshes):
     LS = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); EA = unreal.get_editor_subsystem(unreal.EditorActorSubsystem); LS.new_level(G+'/Maps/_tmp') if False else None
