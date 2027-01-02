@@ -17,6 +17,8 @@ def materials():
     else:
         m = make('M_WB', MAT, unreal.Material, unreal.MaterialFactoryNew()); c = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, 0); c.set_editor_property('parameter_name', 'Color'); r = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 250); r.set_editor_property('parameter_name', 'Roughness'); r.set_editor_property('default_value', .85)
         MEL.connect_material_property(c, '', unreal.MaterialProperty.MP_BASE_COLOR); MEL.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS); k = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 400); k.set_editor_property('parameter_name', 'Specular'); k.set_editor_property('default_value', .5); MEL.connect_material_property(k, '', unreal.MaterialProperty.MP_SPECULAR); m.set_editor_property('used_with_instanced_static_meshes', True); MEL.recompile_material(m); EAL.save_asset(mp)
+    if not m.get_editor_property('used_with_nanite'):    # 不开则 -game 渲染时 Nanite 网格会换成默认材质
+        m.set_editor_property('used_with_nanite', True); MEL.recompile_material(m); EAL.save_asset(mp)
     if not m.get_editor_property('two_sided'):           # 薄片（窗纸、叶片、帘幕）两面都要看得见
         m.set_editor_property('two_sided', True); MEL.recompile_material(m); EAL.save_asset(mp)
     out = {}
@@ -32,7 +34,7 @@ def nanite(m):
     for k, v in (('fallback_target', getattr(getattr(unreal, 'NaniteFallbackTarget', None), 'PERCENT_TRIANGLES', None)), ('fallback_percent_triangles', 1.)):
         try: s.set_editor_property(k, v)
         except Exception as e: unreal.log_warning(f'DGY Nanite {k}: {e}')
-    unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(m, s, True)
+    m.set_editor_property('nanite_settings', s)          # 直接写属性会触发重建；命令行导入时 StaticMeshEditorSubsystem 取不到（返回 None）
 def import_meshes(mats):
     unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0'); tasks = []
     for f in sorted(os.listdir(SRC)):
