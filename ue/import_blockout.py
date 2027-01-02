@@ -28,9 +28,9 @@ def materials():
         i = make('MI_'+n, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(i, m); c = (.07,.13,.15) if n == 'Water' else c; MEL.set_material_instance_vector_parameter_value(i, 'Color', unreal.LinearColor(*c)); MEL.set_material_instance_scalar_parameter_value(i, 'Specular', .25 if n == 'Water' else .5);   # 水：深底色、反射率约 2%，否则发白
         MEL.set_material_instance_scalar_parameter_value(i, 'Roughness', .06 if n in ('Water','Mirror') else .85); EAL.save_asset(p); out[n] = i
     return out
-def nanite(m):
+def nanite(m, on=True):
     """开 Nanite，避免非 Nanite 网格挤爆虚拟阴影贴图；回退网格保留全部三角面，供碰撞使用。"""
-    s = m.get_editor_property('nanite_settings'); s.set_editor_property('enabled', True)
+    s = m.get_editor_property('nanite_settings'); s.set_editor_property('enabled', on)   # 园外远景的地面三角形长达 40 km，开 Nanite 会出现横向黑纹
     for k, v in (('fallback_target', getattr(getattr(unreal, 'NaniteFallbackTarget', None), 'PERCENT_TRIANGLES', None)), ('fallback_percent_triangles', 1.)):
         try: s.set_editor_property(k, v)
         except Exception as e: unreal.log_warning(f'DGY Nanite {k}: {e}')
@@ -49,7 +49,7 @@ def import_meshes(mats):
             k = str(s.get_editor_property('imported_material_slot_name')).split('.')[0]
             if k in mats: m.set_material(i, mats[k])
             else: unreal.log_warning(f'DGY 材质槽未识别 {n}:{k}')
-        m.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE); nanite(m); EAL.save_loaded_asset(m); res[n] = m
+        m.get_editor_property('body_setup').set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE); nanite(m, n != 'SM_Env_Context'); EAL.save_loaded_asset(m); res[n] = m
     log('网格', len(res), '/', len(tasks), 'Nanite', sum(m.get_editor_property('nanite_settings').get_editor_property('enabled') for m in res.values())); return res
 V = lambda p: unreal.Vector(p[0]*100, p[1]*100, p[2]*100)
 def scene(meshes):
@@ -72,7 +72,7 @@ def scene(meshes):
     try: l.set_editor_property('atmosphere_sun_light', True)
     except Exception as e: unreal.log_warning('DGY '+str(e))
     put(unreal.SkyAtmosphere, 'SkyAtmosphere', folder='DGY/灯光'); sky = put(unreal.SkyLight, 'SkyLight', (0,0,5000), folder='DGY/灯光'); s = sky.get_component_by_class(unreal.SkyLightComponent); s.set_mobility(unreal.ComponentMobility.MOVABLE); s.set_editor_property('real_time_capture', True); s.set_editor_property('intensity', 2.2); s.set_editor_property('light_color', unreal.Color(r=255, g=234, b=212, a=255))
-    fog = put(unreal.ExponentialHeightFog, 'Fog', (0,0,-100), folder='DGY/灯光').get_component_by_class(unreal.ExponentialHeightFogComponent); fog.set_editor_property('fog_density', .003); fog.set_editor_property('start_distance', 6000.)
+    fog = put(unreal.ExponentialHeightFog, 'Fog', (0,0,-100), folder='DGY/灯光').get_component_by_class(unreal.ExponentialHeightFogComponent); fog.set_editor_property('fog_density', .003); fog.set_editor_property('start_distance', 6000.); fog.set_editor_property('fog_cutoff_distance', 2000000.)   # 雾只到 20 km，不染天空，否则地平线有一条深蓝色带
     pp = put(unreal.PostProcessVolume, 'PP_全局', folder='DGY/灯光'); pp.unbound = True; q = pp.settings
     for k, v in (('auto_exposure_method', unreal.AutoExposureMethod.AEM_HISTOGRAM),('auto_exposure_min_brightness', .2),('auto_exposure_max_brightness', 12.),('auto_exposure_bias', .35),('color_saturation', unreal.Vector4(1.1, 1.1, 1.1, 1.)),('bloom_intensity', .15),('vignette_intensity', .15)): q.set_editor_property('override_'+k, True); q.set_editor_property(k, v)
     pp.set_editor_property('settings', q); put(unreal.PlayerStart, 'PlayerStart_正门外', (0,23000,120), (0,0,-90))
